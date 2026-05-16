@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/storage/cache_manager.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/notifications/notification_handler.dart';
 import '../../../../core/notifications/local_reminder_scheduler.dart';
@@ -55,6 +56,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _loadProblems() async {
+    // Auto-sync device timezone to backend
+    await _syncTimezone();
+
     final notifier = ref.read(todayProblemsProvider.notifier);
     await notifier.loadToday();
 
@@ -69,6 +73,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Future<void> _syncTimezone() async {
+    try {
+      final ianaTimezone = _getIANATimezone();
+      final authState = ref.read(authProvider);
+      if (authState.user != null && authState.user!.settings.timezone != ianaTimezone) {
+        final apiClient = ref.read(apiClientProvider);
+        await apiClient.put(ApiEndpoints.settings, data: {'timezone': ianaTimezone});
+      }
+    } catch (_) {}
+  }
+
+  String _getIANATimezone() {
+    final offset = DateTime.now().timeZoneOffset;
+    // Map common offsets to IANA timezone names
+    final hours = offset.inHours;
+    final minutes = offset.inMinutes % 60;
+
+    if (hours == 5 && minutes == 30) return 'Asia/Kolkata';
+    if (hours == 0 && minutes == 0) return 'UTC';
+    if (hours == -5) return 'America/New_York';
+    if (hours == -6) return 'America/Chicago';
+    if (hours == -7) return 'America/Denver';
+    if (hours == -8) return 'America/Los_Angeles';
+    if (hours == 1) return 'Europe/London';
+    if (hours == 2) return 'Europe/Berlin';
+    if (hours == 8) return 'Asia/Shanghai';
+    if (hours == 9) return 'Asia/Tokyo';
+    if (hours == 10) return 'Australia/Sydney';
+
+    // Fallback: use offset-based timezone
+    final sign = hours >= 0 ? '+' : '';
+    return 'Etc/GMT$sign${-hours}';
+  }
+
   Future<void> _scheduleLocalReminders(TodayProblemsState state) async {
     final pending = state.assignments.where((a) => a.isPending).toList();
     if (pending.isEmpty) {
@@ -81,10 +119,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (user == null) return;
 
     final problemTitle = pending.first.problem.title;
+    // Use device-detected timezone directly for local scheduling
+    final deviceTimezone = _getIANATimezone();
     await _reminderScheduler.scheduleReminders(
       template: user.reminderTemplate,
       customTimes: user.customReminderTimes,
-      timezone: user.settings.timezone,
+      timezone: deviceTimezone,
       problemTitle: problemTitle,
     );
   }
