@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "859640197632",
+    "project_id": "zenith-1bb7e",
+    "storage_bucket": "zenith-1bb7e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:859640197632:android:7a30cdcdeea6add7515ee5",
+        "android_client_info": {
+          "package_name": "com.example.zenith"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvdfjEce6BASB6kTNgMwVyTxUK2Ipm4zA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
